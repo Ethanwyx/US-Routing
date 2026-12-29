@@ -54,12 +54,15 @@ function main(config) {
     "DIRECT"
   ]
 };
-  const names = (config.proxies || []).map(p => p.name);
+  const filter = "(?i)JMS-.*@c15s(2|3|801)[.]";
+  const allowed = new RegExp(filter.slice(4), "i");
+  const all = (config.proxies || []).map(p => p.name);
+  const names = all.filter(n => allowed.test(n));
   const providers = Object.keys(config['proxy-providers'] || {});
-  if (!names.length && !providers.length) throw Error('No subscription nodes');
+  if (!names.length && !providers.length) throw Error('No matching JMS nodes. Check original subscription names.');
   const reserved = ['US','Auto','Backup'].concat(Object.keys(services));
-  if (names.some(n => reserved.includes(n))) throw Error('Rename conflicting node');
-  const pool = {};
+  if (all.some(n => reserved.includes(n))) throw Error('Rename conflicting node');
+  const pool = {filter};
   if (names.length) pool.proxies = names;
   if (providers.length) pool.use = providers;
   const test = {url:'https://www.gstatic.com/generate_204',interval:600};
