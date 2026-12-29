@@ -19,27 +19,31 @@ rules+=['IP-CIDR,'+i+',Social,no-resolve' for i in ['149.154.160.0/20','91.108.4
 choices={g:(['REJECT','DIRECT','US'] if g=='Ads' else ['DIRECT','US','Auto','Backup'] if g in ('Apple','Microsoft') else ['US','Backup','Auto'] if g=='AI' else ['Auto','US','Backup']) for g in groups if g!='DIRECT'}
 choices['Other']=['Backup','US','Auto','DIRECT']
 url='https://www.gstatic.com/generate_204'
-sr='''[General]
+pattern='(?i)JMS-.*@c15s(2|3|801)[.]'
+sr=f'''[General]
 bypass-system = true
 dns-server = system
 ipv6 = true
 
 [Proxy Group]
-US = select,PROXY,policy-regex-filter=.*
+US = select,policy-regex-filter={pattern}
 '''
 for g,t in [('Auto','url-test'),('Backup','fallback')]:
- sr+=f'{g} = {t},policy-regex-filter=.*,url={url},interval=600\n'
+ sr+=f'{g} = {t},policy-regex-filter={pattern},url={url},interval=600\n'
 for g,p in choices.items(): sr+=g+' = select,'+','.join(p)+'\n'
 sr+='\n[Rule]\n'+'\n'.join(rules+['RULE-SET,https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Shadowrocket/China/China.list,DIRECT','GEOIP,CN,DIRECT','FINAL,Other'])+'\n'
 Path('US.conf').write_text(sr,encoding='utf8')
 js="""function main(config) {
   const services = CHOICES;
-  const names = (config.proxies || []).map(p => p.name);
+  const filter = "PATTERN";
+  const allowed = new RegExp(filter.slice(4), "i");
+  const all = (config.proxies || []).map(p => p.name);
+  const names = all.filter(n => allowed.test(n));
   const providers = Object.keys(config['proxy-providers'] || {});
-  if (!names.length && !providers.length) throw Error('No subscription nodes');
+  if (!names.length && !providers.length) throw Error('No matching JMS nodes. Check original subscription names.');
   const reserved = ['US','Auto','Backup'].concat(Object.keys(services));
-  if (names.some(n => reserved.includes(n))) throw Error('Rename conflicting node');
-  const pool = {};
+  if (all.some(n => reserved.includes(n))) throw Error('Rename conflicting node');
+  const pool = {filter};
   if (names.length) pool.proxies = names;
   if (providers.length) pool.use = providers;
   const test = {url:'TESTURL',interval:600};
@@ -54,4 +58,4 @@ js="""function main(config) {
   return config;
 }
 """
-Path('US.js').write_text(js.replace('CHOICES',json.dumps(choices,indent=2)).replace('TESTURL',url).replace('RULES',json.dumps(rules+['GEOSITE,cn,DIRECT','GEOIP,CN,DIRECT','MATCH,Other'],indent=2)),encoding='utf8')
+Path('US.js').write_text(js.replace('PATTERN',pattern).replace('CHOICES',json.dumps(choices,indent=2)).replace('TESTURL',url).replace('RULES',json.dumps(rules+['GEOSITE,cn,DIRECT','GEOIP,CN,DIRECT','MATCH,Other'],indent=2)),encoding='utf8')
