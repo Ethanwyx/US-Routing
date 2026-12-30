@@ -2,6 +2,13 @@ const fs=require('fs'),assert=require('assert');
 const main=new Function(fs.readFileSync('US.js','utf8')+';return main')();
 const conf=fs.readFileSync('US.conf','utf8').replace(/\r\n/g,'\n');
 const sr=conf.split('[Rule]\n')[1].trim().split('\n');
+const chinaBase='https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Shadowrocket/China/';
+assert.deepStrictEqual(sr.slice(-4),[
+ 'RULE-SET,'+chinaBase+'China.list,DIRECT',
+ 'DOMAIN-SET,'+chinaBase+'China_Domain.list,DIRECT',
+ 'GEOIP,CN,DIRECT',
+ 'FINAL,Other'
+]);
 const node=i=>({name:'JMS-example@c15s'+i+'.example',type:'vless',server:'example.invalid',port:443});
 const display={
   1:'\uD83C\uDDFA\uD83C\uDDF8\u7F8E\u56FD1\u500D s1 \u00B7 SS\uFF08\u8FC7\u6E21\uFF09',
@@ -41,7 +48,7 @@ assert(mixedFilter.test(display[2]));assert(mixedFilter.test(node(3).name));
 assert(!mixedFilter.test(display[4]));assert(!mixedFilter.test(node(5).name));
 for(const c of [{proxies:[node(2)]},{'proxy-providers':{sub:{}}},{proxies:[node(2),node(3)]}]){
  const x=main(c), names=x['proxy-groups'].map(g=>g.name);
- assert.deepStrictEqual(x.rules.slice(0,-3),sr.slice(0,-3));
+ assert.deepStrictEqual(x.rules.slice(0,-3),sr.slice(0,-4));
  for(const r of x.rules)assert(names.concat('DIRECT').includes(r.replace(',no-resolve','').split(',').pop()));
  for(const [d,g] of Object.entries({'gemini.google.com':'AI','www.youtube.com':'Media','api.github.com':'Dev','nau.edu.cn':'DIRECT','www.google.com':'GoogleUS','icloud.com.cn':'DIRECT','ads.doubleclick.net':'Ads'}))
  assert.equal(x.rules.find(r=>r.startsWith('DOMAIN-SUFFIX,')&&('.'+d).endsWith('.'+r.split(',')[1])).split(',')[2],g);

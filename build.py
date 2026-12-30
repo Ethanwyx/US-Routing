@@ -31,7 +31,7 @@ US = select,policy-regex-filter={pattern}
 for g,t in [('Auto','url-test'),('Backup','fallback')]:
  sr+=f'{g} = {t},policy-regex-filter={pattern},url={url},interval=600\n'
 for g,p in choices.items(): sr+=g+' = select,'+','.join(p)+'\n'
-sr+='\n[Rule]\n'+'\n'.join(rules+['RULE-SET,https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Shadowrocket/China/China.list,DIRECT','GEOIP,CN,DIRECT','FINAL,Other'])+'\n'
+sr+='\n[Rule]\n'+'\n'.join(rules+['RULE-SET,https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Shadowrocket/China/China.list,DIRECT','DOMAIN-SET,https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Shadowrocket/China/China_Domain.list,DIRECT','GEOIP,CN,DIRECT','FINAL,Other'])+'\n'
 Path('US.conf').write_text(sr,encoding='utf8',newline='\n')
 js=r"""function main(config) {
   const services = CHOICES;
